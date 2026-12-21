@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Birthday cake</title>
+    <meta
+      name="claude:search"
+      content="An animated birthday card. A cake with flickering candles sits under floating balloons; the viewer types a name, blows out the candles, and confetti bursts while the greeting bounces in letter by letter. Looks like a night-time party scene. Also called happy birthday animation or birthday greeting."
+    />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;700&display=swap"
+    />
+    <style>
+      /* Layout: one centered stage. Greeting on top, cake in the middle, controls below; balloons drift behind. */
+      :root {
+        --night: #1b1a3a;
+        --night-2: #2a2860;
+        --flame: #ffb43b;
+        --frosting: #ffe3ef;
+        --berry: #ff5d8f;
+        --sponge: #f2b56b;
+        --mint: #5ce0c0;
+        --ink: #fff6e8;
+        --display:
+          "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;
+        --body: "Nunito", system-ui, sans-serif;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(
+          ellipse at 50% 100%,
+          var(--night-2),
+          var(--night) 70%
+        );
+        color: var(--ink);
+        font-family: var(--body);
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: 24px;
+        overflow-x: hidden;
+        position: relative;
+      }
+      canvas#confetti {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .stage {
+        position: relative;
+        z-index: 2;
+        max-width: 640px;
+        min-height: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 48px;
+      }
+
+      h1 {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(2.2rem, 9vw, 4rem);
+        line-height: 1.05;
+        text-align: center;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h1 .w {
+        display: inline-block;
+        white-space: nowrap;
+      }
+      h1 .l {
+        display: inline-block;
+        color: var(--ink);
+      }
+      h1 .name .l {
+        color: var(--flame);
+      }
+      h1.pop .l {
+        animation: bounce 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+        animation-delay: calc(var(--i) * 45ms);
+      }
+      @keyframes bounce {
+        0% {
+          transform: translateY(40px) scale(0.6);
+        }
+        100% {
+          transform: none;
+        }
+      }
+      .sub {
+        margin: 8px 0 0;
+        text-align: center;
+        color: #cfcbf2;
+        min-height: 1.5em;
+      }
+
+      /* Cake */
+      .cake {
+        cursor: pointer;
+        position: relative;
+        width: min(320px, 82vw);
+        aspect-ratio: 1 / 1.05;
+        flex: none;
+      }
+      .plate {
+        position: absolute;
+        left: -6%;
+        right: -6%;
+        bottom: 0;
+        height: 7%;
+        background: #e9e6ff;
+        border-radius: 50%;
+        box-shadow: 0 8px 0 #b9b4ee;
+      }
+      .tier {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 14px 14px 10px 10px;
+      }
+      .tier.bottom {
+        bottom: 4%;
+        width: 100%;
+        height: 32%;
+        background:
+          linear-gradient(var(--sponge) 0 0) bottom / 100% 55% no-repeat,
+          var(--berry);
+      }
+      .tier.top {
+        bottom: 36%;
+        width: 68%;
+        height: 26%;
+        background:
+          linear-gradient(#f7c98d 0 0) bottom / 100% 55% no-repeat,
+          var(--frosting);
+      }
+      .tier::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 34%;
+        border-radius: inherit;
+        background: var(--frosting);
+      }
+      .tier.bottom::before {
+        background: #fff0f6;
+      }
+      .drips {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 52%;
+        background:
+          radial-gradient(
+            circle at 10% 100%,
+            var(--frosting) 0 9%,
+            transparent 10%
+          ),
+          radial-gradient(
+            circle at 30% 100%,
+            var(--frosting) 0 11%,
+            transparent 12%
+          ),
+          radial-gradient(
+            circle at 52% 100%,
+            var(--frosting) 0 8%,
+            transparent 9%
+          ),
+          radial-gradient(
+            circle at 74% 100%,
+            var(--frosting) 0 12%,
+            transparent 13%
+          ),
+          radial-gradient(
+            circle at 92% 100%,
+            var(--frosting) 0 9%,
+            transparent 10%
+          );
+      }
+      .tier.bottom .drips {
+        background-color: transparent;
+        filter: none;
+      }
+      .dots {
+        position: absolute;
+        left: 8%;
+        right: 8%;
+        bottom: 14%;
+        height: 8px;
+        background: radial-gradient(circle, var(--mint) 0 3px, transparent 4px)
+          0 0 / 22px 8px repeat-x;
+      }
+
+      .candles {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 61%;
+        width: 62%;
+        display: flex;
+        justify-content: space-between;
+      }
+      .candle {
+        position: relative;
+        width: 9px;
+        height: 46px;
+        border-radius: 3px;
+        background: repeating-linear-gradient(
+          135deg,
+          #fff 0 6px,
+          var(--mint) 6px 12px
+        );
+      }
+      .candle:nth-child(even) {
+        background: repeating-linear-gradient(
+          135deg,
+          #fff 0 6px,
+          var(--berry) 6px 12px
+        );
+        height: 40px;
+      }
+      .candle::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: -3px;
+        width: 2px;
+        height: 5px;
+        background: #333;
+        transform: translateX(-50%);
+      }
+      .flame {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 1px);
+        width: 14px;
+        height: 24px;
+        margin-left: -7px;
+        transform-origin: 50% 100%;
+        border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+        background: radial-gradient(
+          ellipse at 50% 75%,
+          #fff6c9 0 22%,
+          var(--flame) 45%,
+          #ff7a2f 100%
+        );
+        box-shadow: 0 0 18px 6px rgba(255, 180, 59, 0.55);
+        animation: flicker 0.5s ease-in-out infinite alternate;
+        animation-delay: calc(var(--d) * 90ms);
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+      }
+      @keyframes flicker {
+        0% {
+          transform: scale(1, 1) rotate(-3deg);
+        }
+        50% {
+          transform: scale(0.92, 1.08) rotate(2deg);
+        }
+        100% {
+          transform: scale(1.05, 0.95) rotate(-1deg);
+        }
+      }
+      .out .flame {
+        opacity: 0;
+        transform: scale(0.2);
+        animation: none;
+      }
+      .smoke {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 4px);
+        width: 6px;
+        height: 6px;
+        margin-left: -3px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.5);
+        opacity: 0;
+      }
+      .out .smoke {
+        animation: smoke 1.6s ease-out forwards;
+        animation-delay: calc(var(--d) * 70ms);
+      }
+      @keyframes smoke {
+        0% {
+          opacity: 0.7;
+          transform: translateY(0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(8px, -60px) scale(4);
+        }
+      }
+      .glow {
+        position: absolute;
+        left: 50%;
+        bottom: 55%;
+        width: 140%;
+        aspect-ratio: 1;
+        transform: translateX(-50%);
+        background: radial-gradient(
+          circle,
+          rgba(255, 180, 59, 0.28),
+          transparent 60%
+        );
+        pointer-events: none;
+        transition: opacity 0.5s;
+      }
+      .out .glow {
+        opacity: 0;
+      }
+
+      /* Controls */
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        align-items: end;
+        width: 100%;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #cfcbf2;
+        min-width: 0;
+      }
+      input {
+        font: inherit;
+        font-size: 1rem;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.08);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        padding: 10px 14px;
+        width: min(220px, 100%);
+      }
+      input:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--mint);
+        outline-offset: 2px;
+      }
+      button {
+        font: 700 1rem var(--body);
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 20px;
+        cursor: pointer;
+        color: #2b1200;
+        background: var(--flame);
+        transition: transform 0.12s;
+      }
+      button:hover {
+        transform: translateY(-2px);
+      }
+      button.alt {
+        background: transparent;
+        color: var(--ink);
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3);
+      }
+
+      /* Balloons */
+      .balloons {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .b {
+        position: absolute;
+        bottom: -140px;
+        width: 54px;
+        height: 68px;
+        border-radius: 50% 50% 48% 48%;
+        background: var(--c);
+        opacity: 0.85;
+        animation: rise var(--t) linear infinite;
+        animation-delay: var(--delay);
+        left: var(--x);
+      }
+      .b::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        width: 1.5px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.35);
+      }
+      .b::after {
+        content: "";
+        position: absolute;
+        left: 14px;
+        top: 10px;
+        width: 10px;
+        height: 16px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.35);
+        transform: rotate(20deg);
+      }
+      @keyframes rise {
+        0% {
+          transform: translate(0, 0);
+        }
+        50% {
+          transform: translate(24px, -55vh);
+        }
+        100% {
+          transform: translate(-10px, -120vh);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .flame,
+        .b,
+        h1.pop .l,
+        .out .smoke {
+          animation: none;
+        }
+        .b {
+          bottom: 20%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="balloons" id="balloons" aria-hidden="true"></div>
+
+    <main class="stage">
+      <header>
+        <h1 id="title" aria-live="polite"></h1>
+        <p class="sub" id="sub">
+          Make a wish, then tap the cake to blow out the candles.
+        </p>
+      </header>
+
+      <div
+        class="cake"
+        id="cake"
+        role="button"
+        tabindex="0"
+        aria-label="Birthday cake with five candles. Press to blow them out."
+      >
+        <div class="glow"></div>
+        <div class="plate"></div>
+        <div class="tier bottom">
+          <div class="drips"></div>
+          <div class="dots"></div>
+        </div>
+        <div class="tier top"><div class="drips"></div></div>
+        <div class="candles" id="candles"></div>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var $ = function (id) {
+          return document.getElementById(id);
+        };
+        var title = $("title"),
+          sub = $("sub"),
+          cake = $("cake");
+        var reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+
+        // Candles
+        var candles = $("candles");
+        for (var i = 0; i < 5; i++) {
+          var c = document.createElement("div");
+          c.className = "candle";
+          c.innerHTML =
+            '<span class="flame" style="--d:' +
+            i +
+            '"></span><span class="smoke" style="--d:' +
+            i +
+            '"></span>';
+          candles.appendChild(c);
+        }
+
+        // Balloons
+        var colors = [
+          "#ff5d8f",
+          "#5ce0c0",
+          "#ffb43b",
+          "#8f7bff",
+          "#4cc3ff",
+          "#ff8a5c",
+        ];
+        var bl = $("balloons");
+        for (var j = 0; j < 9; j++) {
+          var b = document.createElement("div");
+          b.className = "b";
+          b.style.cssText =
+            "--c:" +
+            colors[j % colors.length] +
+            ";--x:" +
+            (5 + j * 11) +
+            "%;--t:" +
+            (14 + ((j * 3) % 9)) +
+            "s;--delay:-" +
+            j * 2.3 +
+            "s";
+          bl.appendChild(b);
+        }
+
+        // Greeting: split into letters so each can bounce
+        function greet(animate) {
+          title.classList.remove("pop");
+          title.textContent = "";
+          var idx = 0;
+          function words(text, cls) {
+            text.split(" ").forEach(function (word, n, arr) {
+              var w = document.createElement("span");
+              w.className = "w " + (cls || "");
+              word.split("").forEach(function (ch) {
+                var l = document.createElement("span");
+                l.className = "l";
+                l.style.setProperty("--i", idx++);
+                l.textContent = ch;
+                w.appendChild(l);
+              });
+              title.appendChild(w);
+              title.appendChild(document.createTextNode(" "));
+            });
+          }
+          words("Happy Birthday leya!");
+          if (animate && !reduce) {
+            void title.offsetWidth;
+            title.classList.add("pop");
+          }
+        }
+        greet(true);
+
+        // Confetti
+        var cv = $("confetti"),
+          ctx = cv.getContext("2d"),
+          parts = [],
+          running = false,
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+        function size() {
+          cv.width = innerWidth * dpr;
+          cv.height = innerHeight * dpr;
+        }
+        size();
+        addEventListener("resize", size);
+        function burst(n) {
+          if (reduce) n = Math.round(n / 4);
+          for (var k = 0; k < n; k++) {
+            var side = k % 2 ? 1 : -1;
+            parts.push({
+              x: innerWidth / 2 + side * innerWidth * 0.1,
+              y: innerHeight * 0.62,
+              vx:
+                (Math.random() * 7 + 2) *
+                  side *
+                  (Math.random() < 0.5 ? 1 : -1) +
+                (Math.random() - 0.5) * 4,
+              vy: -(Math.random() * 13 + 6),
+              w: Math.random() * 8 + 5,
+              h: Math.random() * 5 + 3,
+              r: Math.random() * 6.28,
+              vr: (Math.random() - 0.5) * 0.4,
+              c: colors[(Math.random() * colors.length) | 0],
+              life: 0,
+            });
+          }
+          if (!running) {
+            running = true;
+            requestAnimationFrame(tick);
+          }
+        }
+        function tick() {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, innerWidth, innerHeight);
+          parts = parts.filter(function (p) {
+            return p.y < innerHeight + 20 && p.life < 400;
+          });
+          parts.forEach(function (p) {
+            p.vy += 0.32;
+            p.vx *= 0.992;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.r += p.vr;
+            p.life++;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.r);
+            ctx.fillStyle = p.c;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (parts.length) requestAnimationFrame(tick);
+          else running = false;
+        }
+
+        // Actions
+        function blow() {
+          if (cake.classList.contains("out")) {
+            cake.classList.remove("out");
+            sub.textContent =
+              "Make a wish, then tap the cake to blow out the candles.";
+            return;
+          }
+          cake.classList.add("out");
+          sub.textContent =
+            "Your wish is on its way. Tap the cake to relight the candles.";
+          greet(true);
+          burst(160);
+          setTimeout(function () {
+            burst(100);
+          }, 450);
+        }
+        cake.addEventListener("click", blow);
+        cake.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            blow();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
